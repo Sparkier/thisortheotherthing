@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import type { PageData, ActionData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -58,7 +59,7 @@
 	>
 		<div class="mb-10">
 			<a
-				href="/"
+				href={resolve('/')}
 				class="inline-flex items-center text-sm font-medium text-gray-400 hover:text-gray-900 transition-colors"
 			>
 				<svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"
