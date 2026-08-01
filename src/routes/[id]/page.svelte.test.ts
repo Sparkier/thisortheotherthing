@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/svelte';
 import Page from './+page.svelte';
 
 vi.mock('$app/forms', () => ({
-	enhance: vi.fn((node, options) => {
+	enhance: vi.fn(() => {
 		return {
 			destroy: vi.fn()
 		};
@@ -124,9 +124,9 @@ describe('/[id]/+page.svelte', () => {
 
 		await fireEvent.click(input);
 
-		// @ts-ignore
+		// @ts-expect-error accessing raw dom props
 		expect(input.selectionStart).toBe(0);
-		// @ts-ignore
+		// @ts-expect-error accessing raw dom props
 		expect(input.selectionEnd).toBe(20); // Length of 'http://localhost/123'
 	});
 });
