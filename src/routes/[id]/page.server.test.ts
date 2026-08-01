@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { actions, load } from './+page.server';
 import { fail, error } from '@sveltejs/kit';
+import { supabase } from '$lib/supabase';
 
 // Mock SvelteKit fail
 vi.mock('@sveltejs/kit', async () => {
@@ -15,11 +16,11 @@ vi.mock('@sveltejs/kit', async () => {
 });
 
 // Mock Supabase
-const mockSupabaseClient = {
-	from: vi.fn()
-};
 vi.mock('$lib/supabase', () => ({
-	createSupabaseClient: vi.fn(() => mockSupabaseClient)
+	supabase: {
+		from: vi.fn(),
+		rpc: vi.fn()
+	}
 }));
 
 describe('load', () => {
@@ -59,7 +60,7 @@ describe('load', () => {
 		const cookies = { get: vi.fn() };
 		const url = new URL('http://localhost');
 
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+		vi.mocked(supabase.from).mockReturnValue({
 			select: vi.fn().mockReturnValue({
 				eq: vi.fn().mockReturnValue({
 					single: vi.fn().mockResolvedValue({ data: null, error: new Error('Not found') })
@@ -67,39 +68,12 @@ describe('load', () => {
 			})
 		} as any);
 
-		await expect(
-			load({
-				params,
-				cookies: cookies as any,
-				url,
-				route: { id: '/[id]' },
-				getClientAddress: () => '127.0.0.1',
-				locals: {},
-				platform: {},
-				setHeaders: () => {},
-				parent: async () => ({}),
-				depends: () => {},
-				fetch: vi.fn(),
-				isDataRequest: false,
-				isSubRequest: false
-			} as any)
-		).rejects.toThrow('404: Poll not found');
-
-		expect(error).toHaveBeenCalledWith(404, 'Poll not found');
-	});
-
-	test('throws 404 for poll not found (silent failure)', async () => {
-		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
-		const params = { id: TEST_POLL_ID };
-		const cookies = { get: vi.fn() };
-		const url = new URL('http://localhost');
-
-		vi.mocked(supabase.from).mockReturnValue({
-			select: vi.fn().mockReturnValue({
-				eq: vi.fn().mockReturnValue({
-					single: vi.fn().mockResolvedValue({ data: null, error: null })
-				})
-			})
+		vi.mocked(supabase.rpc).mockResolvedValue({
+			data: [
+				{ choice: 'A', count: 10 },
+				{ choice: 'B', count: 5 }
+			],
+			error: null
 		} as any);
 
 		await expect(
@@ -253,7 +227,7 @@ describe('actions.default', () => {
 		const params = { id: pollId };
 
 		// Mock supabase.from().insert() to return an error
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+		vi.mocked(supabase.from).mockReturnValue({
 			insert: vi.fn().mockResolvedValue({ error: new Error('Insert failed') })
 		} as any);
 

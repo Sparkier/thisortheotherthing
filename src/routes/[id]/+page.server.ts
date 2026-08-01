@@ -1,12 +1,11 @@
 import { error, fail } from '@sveltejs/kit';
-import { createSupabaseClient } from '$lib/supabase';
+import { supabase } from '$lib/supabase';
 import type { PageServerLoad, Actions } from './$types';
 
 const TEN_YEARS_IN_SECONDS = 60 * 60 * 24 * 365 * 10;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const load: PageServerLoad = async ({ params, cookies, url }) => {
-	const supabase = createSupabaseClient();
 	const pollId = params.id;
 
 	// Validate UUID structure lightly
@@ -31,20 +30,22 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
 	if (hasVoted) {
 		// Fetch results using database-level aggregation
-		const [{ count: countA, error: errorA }, { count: countB, error: errorB }] = await Promise.all(
-			['A', 'B'].map((choice) =>
-				supabase
-					.from('votes')
-					.select('*', { count: 'exact', head: true })
-					.eq('poll_id', pollId)
-					.eq('choice', choice)
-			)
-		);
+		const { data: voteCounts, error: votesError } = await supabase.rpc('get_vote_counts', {
+			p_poll_id: pollId
+		});
 
-		if (!errorA && !errorB) {
+		if (!votesError && voteCounts) {
+			let countA = 0;
+			let countB = 0;
+
+			for (const row of voteCounts) {
+				if (row.choice === 'A') countA = row.count;
+				else if (row.choice === 'B') countB = row.count;
+			}
+
 			results = {
-				A: countA || 0,
-				B: countB || 0
+				A: countA,
+				B: countB
 			};
 		} else {
 			results = { A: 0, B: 0 };
@@ -61,7 +62,6 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
 export const actions = {
 	default: async ({ request, params, cookies }) => {
-		const supabase = createSupabaseClient();
 		const pollId = params.id;
 
 		if (!UUID_REGEX.test(pollId)) {
