@@ -29,7 +29,8 @@ function createRequest(options: { option_a?: string; option_b?: string } = {}) {
 describe('+page.server.ts actions', () => {
 	describe('default action', () => {
 		test('should return 500 failure when database insertion fails', async () => {
-			(supabase as any).__single.mockResolvedValueOnce({
+			// @ts-ignore: Mock property added in vi.mock
+			supabase.__single.mockResolvedValueOnce({
 				data: null,
 				error: new Error('Database Error')
 			});
@@ -84,7 +85,8 @@ describe('+page.server.ts actions', () => {
 		});
 
 		test('should redirect to poll page on successful creation', async () => {
-			(supabase as any).__single.mockResolvedValueOnce({
+			// @ts-ignore: Mock property added in vi.mock
+			supabase.__single.mockResolvedValueOnce({
 				data: { id: 'test-poll-id' },
 				error: null
 			});
