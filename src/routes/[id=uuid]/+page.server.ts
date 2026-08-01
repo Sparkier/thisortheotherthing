@@ -3,15 +3,9 @@ import { supabase } from '$lib/supabase';
 import type { PageServerLoad, Actions } from './$types';
 
 const TEN_YEARS_IN_SECONDS = 60 * 60 * 24 * 365 * 10;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const load: PageServerLoad = async ({ params, cookies, url }) => {
 	const pollId = params.id;
-
-	// Validate UUID structure lightly
-	if (!UUID_REGEX.test(pollId)) {
-		error(404, 'Invalid poll ID');
-	}
 
 	// Fetch poll
 	const { data: poll, error: pollError } = await supabase
@@ -61,10 +55,6 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 export const actions = {
 	default: async ({ request, params, cookies }) => {
 		const pollId = params.id;
-
-		if (!UUID_REGEX.test(pollId)) {
-			return fail(400, { error: 'Invalid poll ID' });
-		}
 
 		const data = await request.formData();
 		const choice = data.get('choice')?.toString();
