@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 import { actions } from './+page.server';
-import { supabase } from '$lib/supabase';
+import { createSupabaseClient } from '$lib/supabase';
 
 vi.mock('$lib/supabase', () => {
 	const single = vi.fn();
@@ -8,10 +8,10 @@ vi.mock('$lib/supabase', () => {
 	const insert = vi.fn(() => ({ select }));
 	const from = vi.fn(() => ({ insert }));
 	return {
-		supabase: {
+		createSupabaseClient: vi.fn(() => ({
 			from,
 			__single: single
-		}
+		}))
 	};
 });
 
@@ -29,6 +29,7 @@ function createRequest(options: { option_a?: string; option_b?: string } = {}) {
 describe('+page.server.ts actions', () => {
 	describe('default action', () => {
 		test('should return 500 failure when database insertion fails', async () => {
+			const supabase = createSupabaseClient();
 			(supabase as any).__single.mockResolvedValueOnce({
 				data: null,
 				error: new Error('Database Error')
@@ -84,6 +85,7 @@ describe('+page.server.ts actions', () => {
 		});
 
 		test('should redirect to poll page on successful creation', async () => {
+			const supabase = createSupabaseClient();
 			(supabase as any).__single.mockResolvedValueOnce({
 				data: { id: 'test-poll-id' },
 				error: null

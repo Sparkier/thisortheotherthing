@@ -1,10 +1,11 @@
 import { error, fail } from '@sveltejs/kit';
-import { supabase } from '$lib/supabase';
+import { createSupabaseClient } from '$lib/supabase';
 import type { PageServerLoad, Actions } from './$types';
 
 const TEN_YEARS_IN_SECONDS = 60 * 60 * 24 * 365 * 10;
 
 export const load: PageServerLoad = async ({ params, cookies, url }) => {
+	const supabase = createSupabaseClient();
 	const pollId = params.id;
 
 	// Fetch poll
@@ -54,6 +55,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
 export const actions = {
 	default: async ({ request, params, cookies }) => {
+		const supabase = createSupabaseClient();
 		const pollId = params.id;
 
 		const data = await request.formData();
