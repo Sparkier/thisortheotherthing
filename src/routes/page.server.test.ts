@@ -96,5 +96,17 @@ describe('+page.server.ts actions', () => {
 				location: '/test-poll-id'
 			});
 		});
+
+		test('should return 500 failure when database insertion succeeds but no poll id is returned', async () => {
+			(supabase as any).__single.mockResolvedValueOnce({
+				data: {},
+				error: null
+			});
+
+			const request = createRequest({ option_a: 'Option A', option_b: 'Option B' });
+			const result = await actions.default({ request } as any);
+
+			expect(result).toEqual({ status: 500, data: { error: 'Failed to create poll' } });
+		});
 	});
 });
