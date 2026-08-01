@@ -24,9 +24,10 @@ describe('/[id]/+page.svelte', () => {
 		const data = {
 			poll: defaultPoll,
 			hasVoted: false,
+			results: null,
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		expect(screen.getByText('Cast your vote')).toBeInTheDocument();
 		expect(screen.getByText('Which one do you prefer?')).toBeInTheDocument();
@@ -39,6 +40,7 @@ describe('/[id]/+page.svelte', () => {
 		const data = {
 			poll: defaultPoll,
 			hasVoted: false,
+			results: null,
 			url: 'http://localhost/123'
 		};
 		const form = { error: 'You have already voted' };
@@ -54,7 +56,7 @@ describe('/[id]/+page.svelte', () => {
 			results: { A: 10, B: 30 },
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		expect(screen.getByText('The results are in')).toBeInTheDocument();
 		expect(screen.getByText('40 people have voted')).toBeInTheDocument();
@@ -75,7 +77,7 @@ describe('/[id]/+page.svelte', () => {
 			results: { A: 1, B: 0 },
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		expect(screen.getByText('1 person has voted')).toBeInTheDocument();
 	});
@@ -87,7 +89,7 @@ describe('/[id]/+page.svelte', () => {
 			results: { A: 0, B: 0 },
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		expect(screen.getByText('The results are in')).toBeInTheDocument();
 		expect(screen.getByText('0 people have voted')).toBeInTheDocument();
@@ -103,9 +105,10 @@ describe('/[id]/+page.svelte', () => {
 		const data = {
 			poll: defaultPoll,
 			hasVoted: true,
+			results: null,
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		expect(screen.getByText('Cast your vote')).toBeInTheDocument();
 	});
@@ -117,7 +120,7 @@ describe('/[id]/+page.svelte', () => {
 			results: { A: 0, B: 0 },
 			url: 'http://localhost/123'
 		};
-		render(Page, { props: { data } });
+		render(Page, { props: { data, form: null } });
 
 		const input = screen.getByDisplayValue('http://localhost/123');
 		expect(input).toBeInTheDocument();
