@@ -8,12 +8,13 @@
 	let isVoting = $state(false);
 
 	let totalVotes = $derived(data.results ? data.results.A + data.results.B : 0);
-	let percentA = $derived(
-		totalVotes > 0 && data.results ? Math.round((data.results.A / totalVotes) * 100) : 0
-	);
-	let percentB = $derived(
-		totalVotes > 0 && data.results ? Math.round((data.results.B / totalVotes) * 100) : 0
-	);
+
+	const getPercentage = (votes: number, total: number) => {
+		return total > 0 ? Math.round((votes / total) * 100) : 0;
+	};
+
+	let percentA = $derived(data.results ? getPercentage(data.results.A, totalVotes) : 0);
+	let percentB = $derived(data.results ? getPercentage(data.results.B, totalVotes) : 0);
 
 	let pollOptions = $derived([
 		{
