@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { actions, load } from './+page.server';
 import { fail, error } from '@sveltejs/kit';
-import { createSupabaseClient } from '$lib/supabase';
 
 // Mock SvelteKit fail
 vi.mock('@sveltejs/kit', async () => {
@@ -60,7 +59,6 @@ describe('load', () => {
 		const cookies = { get: vi.fn() };
 		const url = new URL('http://localhost');
 
-		const supabase = createSupabaseClient();
 		vi.mocked(mockSupabaseClient.from).mockReturnValue({
 			select: vi.fn().mockReturnValue({
 				eq: vi.fn().mockReturnValue({
@@ -220,7 +218,6 @@ describe('actions.default', () => {
 		const params = { id: pollId };
 
 		// Mock supabase.from().insert() to return an error
-		const supabase = createSupabaseClient();
 		vi.mocked(mockSupabaseClient.from).mockReturnValue({
 			insert: vi.fn().mockResolvedValue({ error: new Error('Insert failed') })
 		} as any);
