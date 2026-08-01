@@ -1,6 +1,7 @@
-import { error, fail } from '@sveltejs/kit';
+import { POLL_CHOICES } from '$lib/constants';
 import { createSupabaseClient } from '$lib/supabase';
-import type { PageServerLoad, Actions } from './$types';
+import { error, fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 
 const TEN_YEARS_IN_SECONDS = 60 * 60 * 24 * 365 * 10;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +33,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 	if (hasVoted) {
 		// Fetch results using database-level aggregation
 		const [{ count: countA, error: errorA }, { count: countB, error: errorB }] = await Promise.all(
-			['A', 'B'].map((choice) =>
+			POLL_CHOICES.map((choice) =>
 				supabase
 					.from('votes')
 					.select('*', { count: 'exact', head: true })
@@ -71,7 +72,7 @@ export const actions = {
 		const data = await request.formData();
 		const choice = data.get('choice')?.toString();
 
-		if (choice !== 'A' && choice !== 'B') {
+		if (!choice || !POLL_CHOICES.includes(choice as any)) {
 			return fail(400, { error: 'Invalid choice' });
 		}
 
