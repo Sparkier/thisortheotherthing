@@ -1,11 +1,12 @@
 import { error, fail } from '@sveltejs/kit';
-import { supabase } from '$lib/supabase';
+import { createSupabaseClient } from '$lib/supabase';
 import type { PageServerLoad, Actions } from './$types';
 
 const TEN_YEARS_IN_SECONDS = 60 * 60 * 24 * 365 * 10;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const load: PageServerLoad = async ({ params, cookies, url }) => {
+	const supabase = createSupabaseClient();
 	const pollId = params.id;
 
 	// Validate UUID structure lightly
@@ -60,6 +61,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
 export const actions = {
 	default: async ({ request, params, cookies }) => {
+		const supabase = createSupabaseClient();
 		const pollId = params.id;
 
 		if (!UUID_REGEX.test(pollId)) {
