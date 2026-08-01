@@ -1,6 +1,3 @@
-<script lang="ts">
-</script>
-
 <div
 	class="min-h-screen bg-[#FDFBF7] flex flex-col items-center justify-center p-4 font-sans text-gray-800 relative overflow-hidden"
 >
