@@ -100,6 +100,7 @@ describe('+page.server.ts actions', () => {
 		});
 
 		test('should return 500 failure when database insertion succeeds but no poll id is returned', async () => {
+			const supabase = createSupabaseClient();
 			(supabase as any).__single.mockResolvedValueOnce({
 				data: {},
 				error: null

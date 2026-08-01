@@ -31,20 +31,22 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
 	if (hasVoted) {
 		// Fetch results using database-level aggregation
-		const [{ count: countA, error: errorA }, { count: countB, error: errorB }] = await Promise.all(
-			['A', 'B'].map((choice) =>
-				supabase
-					.from('votes')
-					.select('*', { count: 'exact', head: true })
-					.eq('poll_id', pollId)
-					.eq('choice', choice)
-			)
-		);
+		const { data: voteCounts, error: votesError } = await supabase.rpc('get_vote_counts', {
+			p_poll_id: pollId
+		});
 
-		if (!errorA && !errorB) {
+		if (!votesError && voteCounts) {
+			let countA = 0;
+			let countB = 0;
+
+			for (const row of voteCounts) {
+				if (row.choice === 'A') countA = row.count;
+				else if (row.choice === 'B') countB = row.count;
+			}
+
 			results = {
-				A: countA || 0,
-				B: countB || 0
+				A: countA,
+				B: countB
 			};
 		} else {
 			results = { A: 0, B: 0 };
