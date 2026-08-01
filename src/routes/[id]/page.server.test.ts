@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { actions, load } from './+page.server';
 import { fail, error } from '@sveltejs/kit';
-import { supabase } from '$lib/supabase';
+import { createSupabaseClient } from '$lib/supabase';
 
 // Mock SvelteKit fail
 vi.mock('@sveltejs/kit', async () => {
@@ -16,10 +16,11 @@ vi.mock('@sveltejs/kit', async () => {
 });
 
 // Mock Supabase
+const mockSupabaseClient = {
+	from: vi.fn()
+};
 vi.mock('$lib/supabase', () => ({
-	supabase: {
-		from: vi.fn()
-	}
+	createSupabaseClient: vi.fn(() => mockSupabaseClient)
 }));
 
 describe('load', () => {
@@ -59,7 +60,8 @@ describe('load', () => {
 		const cookies = { get: vi.fn() };
 		const url = new URL('http://localhost');
 
-		vi.mocked(supabase.from).mockReturnValue({
+		const supabase = createSupabaseClient();
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
 			select: vi.fn().mockReturnValue({
 				eq: vi.fn().mockReturnValue({
 					single: vi.fn().mockResolvedValue({ data: null, error: new Error('Not found') })
@@ -218,7 +220,8 @@ describe('actions.default', () => {
 		const params = { id: pollId };
 
 		// Mock supabase.from().insert() to return an error
-		vi.mocked(supabase.from).mockReturnValue({
+		const supabase = createSupabaseClient();
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
 			insert: vi.fn().mockResolvedValue({ error: new Error('Insert failed') })
 		} as any);
 
