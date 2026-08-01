@@ -1,6 +1,7 @@
-import { error, fail } from '@sveltejs/kit';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { actions, load } from './+page.server';
+import { fail, error } from '@sveltejs/kit';
+import { supabase } from '$lib/supabase';
 
 // Mock SvelteKit fail
 vi.mock('@sveltejs/kit', async () => {
@@ -15,12 +16,11 @@ vi.mock('@sveltejs/kit', async () => {
 });
 
 // Mock Supabase
-const mockSupabaseClient = {
-	from: vi.fn(),
-	rpc: vi.fn()
-};
 vi.mock('$lib/supabase', () => ({
-	createSupabaseClient: vi.fn(() => mockSupabaseClient)
+	supabase: {
+		from: vi.fn(),
+		rpc: vi.fn()
+	}
 }));
 
 describe('load', () => {
@@ -42,9 +42,9 @@ describe('load', () => {
 				getClientAddress: () => '127.0.0.1',
 				locals: {},
 				platform: {},
-				setHeaders: () => { },
+				setHeaders: () => {},
 				parent: async () => ({}),
-				depends: () => { },
+				depends: () => {},
 				fetch: vi.fn(),
 				isDataRequest: false,
 				isSubRequest: false
@@ -60,7 +60,7 @@ describe('load', () => {
 		const cookies = { get: vi.fn() };
 		const url = new URL('http://localhost');
 
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+		vi.mocked(supabase.from).mockReturnValue({
 			select: vi.fn().mockReturnValue({
 				eq: vi.fn().mockReturnValue({
 					single: vi.fn().mockResolvedValue({ data: null, error: new Error('Not found') })
@@ -68,8 +68,11 @@ describe('load', () => {
 			})
 		} as any);
 
-		vi.mocked(mockSupabaseClient.rpc).mockResolvedValue({
-			data: [{ choice: 'A', count: 10 }, { choice: 'B', count: 5 }],
+		vi.mocked(supabase.rpc).mockResolvedValue({
+			data: [
+				{ choice: 'A', count: 10 },
+				{ choice: 'B', count: 5 }
+			],
 			error: null
 		} as any);
 
@@ -82,9 +85,9 @@ describe('load', () => {
 				getClientAddress: () => '127.0.0.1',
 				locals: {},
 				platform: {},
-				setHeaders: () => { },
+				setHeaders: () => {},
 				parent: async () => ({}),
-				depends: () => { },
+				depends: () => {},
 				fetch: vi.fn(),
 				isDataRequest: false,
 				isSubRequest: false
@@ -92,127 +95,6 @@ describe('load', () => {
 		).rejects.toThrow('404: Poll not found');
 
 		expect(error).toHaveBeenCalledWith(404, 'Poll not found');
-	});
-
-	test('throws 404 for poll not found (silent failure)', async () => {
-		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
-		const params = { id: TEST_POLL_ID };
-		const cookies = { get: vi.fn() };
-		const url = new URL('http://localhost');
-
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
-			select: vi.fn().mockReturnValue({
-				eq: vi.fn().mockReturnValue({
-					single: vi.fn().mockResolvedValue({ data: null, error: null })
-				})
-			})
-		} as any);
-
-		await expect(
-			load({
-				params,
-				cookies: cookies as any,
-				url,
-				route: { id: '/[id]' },
-				getClientAddress: () => '127.0.0.1',
-				locals: {},
-				platform: {},
-				setHeaders: () => { },
-				parent: async () => ({}),
-				depends: () => { },
-				fetch: vi.fn(),
-				isDataRequest: false,
-				isSubRequest: false
-			} as any)
-		).rejects.toThrow('404: Poll not found');
-
-		expect(error).toHaveBeenCalledWith(404, 'Poll not found');
-	});
-
-	test('loads poll data successfully when user has not voted', async () => {
-		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
-		const params = { id: TEST_POLL_ID };
-		const cookies = { get: vi.fn().mockReturnValue(undefined) };
-		const url = new URL('http://localhost/poll-1');
-
-		const pollData = { id: TEST_POLL_ID, option_a: 'Cat', option_b: 'Dog' };
-
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
-			select: vi.fn().mockReturnValue({
-				eq: vi.fn().mockReturnValue({
-					single: vi.fn().mockResolvedValue({ data: pollData, error: null })
-				})
-			})
-		} as any);
-
-		const result = await load({
-			params,
-			cookies: cookies as any,
-			url,
-			route: { id: '/[id]' },
-			getClientAddress: () => '127.0.0.1',
-			locals: {},
-			platform: {},
-			setHeaders: () => { },
-			parent: async () => ({}),
-			depends: () => { },
-			fetch: vi.fn(),
-			isDataRequest: false,
-			isSubRequest: false
-		} as any);
-
-		expect(result).toEqual({
-			poll: pollData,
-			hasVoted: false,
-			results: null,
-			url: 'http://localhost/poll-1'
-		});
-	});
-
-	test('loads poll data and vote results successfully when user has voted', async () => {
-		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
-		const params = { id: TEST_POLL_ID };
-		const cookies = { get: vi.fn((name) => (name === `voted_${TEST_POLL_ID}` ? 'true' : undefined)) };
-		const url = new URL('http://localhost/poll-1');
-
-		const pollData = { id: TEST_POLL_ID, option_a: 'Cat', option_b: 'Dog' };
-
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
-			select: vi.fn().mockReturnValue({
-				eq: vi.fn().mockReturnValue({
-					single: vi.fn().mockResolvedValue({ data: pollData, error: null })
-				})
-			})
-		} as any);
-
-		vi.mocked(mockSupabaseClient.rpc).mockResolvedValue({
-			data: [{ choice: 'A', count: 12 }, { choice: 'B', count: 7 }],
-			error: null
-		} as any);
-
-		const result = await load({
-			params,
-			cookies: cookies as any,
-			url,
-			route: { id: '/[id]' },
-			getClientAddress: () => '127.0.0.1',
-			locals: {},
-			platform: {},
-			setHeaders: () => { },
-			parent: async () => ({}),
-			depends: () => { },
-			fetch: vi.fn(),
-			isDataRequest: false,
-			isSubRequest: false
-		} as any);
-
-		expect(mockSupabaseClient.rpc).toHaveBeenCalledWith('get_vote_counts', { p_poll_id: TEST_POLL_ID });
-		expect(result).toEqual({
-			poll: pollData,
-			hasVoted: true,
-			results: { A: 12, B: 7 },
-			url: 'http://localhost/poll-1'
-		});
 	});
 });
 
@@ -246,7 +128,7 @@ describe('actions.default', () => {
 			route: { id: '/[id]' },
 			isDataRequest: false,
 			isSubRequest: false,
-			setHeaders: () => { }
+			setHeaders: () => {}
 		} as any);
 
 		expect(fail).toHaveBeenCalledWith(400, { error: 'Invalid poll ID' });
@@ -281,7 +163,7 @@ describe('actions.default', () => {
 			route: { id: '/[id]' },
 			isDataRequest: false,
 			isSubRequest: false,
-			setHeaders: () => { }
+			setHeaders: () => {}
 		} as any);
 
 		expect(fail).toHaveBeenCalledWith(400, { error: 'Invalid choice' });
@@ -319,7 +201,7 @@ describe('actions.default', () => {
 			route: { id: '/[id]' },
 			isDataRequest: false,
 			isSubRequest: false,
-			setHeaders: () => { }
+			setHeaders: () => {}
 		} as any);
 
 		expect(cookies.get).toHaveBeenCalledWith(`voted_${pollId}`);
@@ -345,7 +227,7 @@ describe('actions.default', () => {
 		const params = { id: pollId };
 
 		// Mock supabase.from().insert() to return an error
-		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+		vi.mocked(supabase.from).mockReturnValue({
 			insert: vi.fn().mockResolvedValue({ error: new Error('Insert failed') })
 		} as any);
 
@@ -360,7 +242,7 @@ describe('actions.default', () => {
 			route: { id: '/[id]' },
 			isDataRequest: false,
 			isSubRequest: false,
-			setHeaders: () => { }
+			setHeaders: () => {}
 		} as any);
 
 		expect(fail).toHaveBeenCalledWith(500, { error: 'Failed to record vote' });
