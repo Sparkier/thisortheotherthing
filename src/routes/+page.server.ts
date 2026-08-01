@@ -8,7 +8,7 @@ export const actions = {
 		const optionA = data.get('option_a')?.toString().trim();
 		const optionB = data.get('option_b')?.toString().trim();
 
-		if (!optionA || !optionB) {
+		if (!optionA || !optionB || optionA.trim() === '' || optionB.trim() === '') {
 			return fail(400, { missing: true });
 		}
 
