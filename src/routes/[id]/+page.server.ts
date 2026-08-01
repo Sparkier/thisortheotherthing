@@ -72,7 +72,7 @@ export const actions = {
 		const data = await request.formData();
 		const choice = data.get('choice')?.toString();
 
-		if (!choice || !POLL_CHOICES.includes(choice as any)) {
+		if (!choice || !(POLL_CHOICES as readonly string[]).includes(choice)) {
 			return fail(400, { error: 'Invalid choice' });
 		}
 
