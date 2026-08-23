@@ -16,7 +16,8 @@ vi.mock('@sveltejs/kit', async () => {
 
 // Mock Supabase
 const mockSupabaseClient = {
-	from: vi.fn()
+	from: vi.fn(),
+	rpc: vi.fn()
 };
 vi.mock('$lib/supabase', () => ({
 	createSupabaseClient: vi.fn(() => mockSupabaseClient)
@@ -121,6 +122,136 @@ describe('load', () => {
 		).rejects.toThrow('404: Poll not found');
 
 		expect(error).toHaveBeenCalledWith(404, 'Poll not found');
+	});
+
+	test('returns vote counts from the get_vote_counts RPC once the user has voted', async () => {
+		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
+		const params = { id: TEST_POLL_ID };
+		const cookies = {
+			get: vi.fn((name: string) => (name === `voted_${TEST_POLL_ID}` ? 'true' : undefined))
+		};
+		const url = new URL('http://localhost');
+
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+			select: vi.fn().mockReturnValue({
+				eq: vi.fn().mockReturnValue({
+					single: vi.fn().mockResolvedValue({ data: { id: TEST_POLL_ID }, error: null })
+				})
+			})
+		} as any);
+
+		vi.mocked(mockSupabaseClient.rpc).mockResolvedValue({
+			data: [
+				{ choice: 'A', count: 3 },
+				{ choice: 'B', count: 5 }
+			],
+			error: null
+		} as any);
+
+		// `load` is typed as possibly returning void because the mocked `error()` throws.
+		const result = (await load({
+			params,
+			cookies: cookies as any,
+			url,
+			route: { id: '/[id]' },
+			getClientAddress: () => '127.0.0.1',
+			locals: {},
+			platform: {},
+			setHeaders: () => {},
+			parent: async () => ({}),
+			depends: () => {},
+			fetch: vi.fn(),
+			isDataRequest: false,
+			isSubRequest: false
+		} as any)) as { results: { A: number; B: number } | null };
+
+		expect(mockSupabaseClient.rpc).toHaveBeenCalledWith('get_vote_counts', {
+			p_poll_id: TEST_POLL_ID
+		});
+		expect(result.results).toEqual({ A: 3, B: 5 });
+	});
+
+	test('defaults a choice to zero when the RPC omits it', async () => {
+		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
+		const params = { id: TEST_POLL_ID };
+		const cookies = {
+			get: vi.fn((name: string) => (name === `voted_${TEST_POLL_ID}` ? 'true' : undefined))
+		};
+		const url = new URL('http://localhost');
+
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+			select: vi.fn().mockReturnValue({
+				eq: vi.fn().mockReturnValue({
+					single: vi.fn().mockResolvedValue({ data: { id: TEST_POLL_ID }, error: null })
+				})
+			})
+		} as any);
+
+		// Postgres GROUP BY returns no row at all for a choice nobody picked.
+		vi.mocked(mockSupabaseClient.rpc).mockResolvedValue({
+			data: [{ choice: 'A', count: 2 }],
+			error: null
+		} as any);
+
+		// `load` is typed as possibly returning void because the mocked `error()` throws.
+		const result = (await load({
+			params,
+			cookies: cookies as any,
+			url,
+			route: { id: '/[id]' },
+			getClientAddress: () => '127.0.0.1',
+			locals: {},
+			platform: {},
+			setHeaders: () => {},
+			parent: async () => ({}),
+			depends: () => {},
+			fetch: vi.fn(),
+			isDataRequest: false,
+			isSubRequest: false
+		} as any)) as { results: { A: number; B: number } | null };
+
+		expect(result.results).toEqual({ A: 2, B: 0 });
+	});
+
+	test('falls back to zeroed results when the RPC errors', async () => {
+		const TEST_POLL_ID = '12345678-1234-1234-1234-123456789012';
+		const params = { id: TEST_POLL_ID };
+		const cookies = {
+			get: vi.fn((name: string) => (name === `voted_${TEST_POLL_ID}` ? 'true' : undefined))
+		};
+		const url = new URL('http://localhost');
+
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
+			select: vi.fn().mockReturnValue({
+				eq: vi.fn().mockReturnValue({
+					single: vi.fn().mockResolvedValue({ data: { id: TEST_POLL_ID }, error: null })
+				})
+			})
+		} as any);
+
+		vi.mocked(mockSupabaseClient.rpc).mockResolvedValue({
+			data: null,
+			error: new Error('function get_vote_counts does not exist')
+		} as any);
+
+		// `load` is typed as possibly returning void because the mocked `error()` throws.
+		const result = (await load({
+			params,
+			cookies: cookies as any,
+			url,
+			route: { id: '/[id]' },
+			getClientAddress: () => '127.0.0.1',
+			locals: {},
+			platform: {},
+			setHeaders: () => {},
+			parent: async () => ({}),
+			depends: () => {},
+			fetch: vi.fn(),
+			isDataRequest: false,
+			isSubRequest: false
+		} as any)) as { results: { A: number; B: number } | null };
+
+		expect(result.results).toEqual({ A: 0, B: 0 });
 	});
 });
 

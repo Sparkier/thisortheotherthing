@@ -30,22 +30,18 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 	let results = null;
 
 	if (hasVoted) {
-		// Fetch results using database-level aggregation
-		const [{ count: countA, error: errorA }, { count: countB, error: errorB }] = await Promise.all(
-			['A', 'B'].map((choice) =>
-				supabase
-					.from('votes')
-					.select('*', { count: 'exact', head: true })
-					.eq('poll_id', pollId)
-					.eq('choice', choice)
-			)
-		);
+		// Fetch results with a single grouped count instead of one query per choice.
+		const { data: voteCounts, error: votesError } = await supabase.rpc('get_vote_counts', {
+			p_poll_id: pollId
+		});
 
-		if (!errorA && !errorB) {
-			results = {
-				A: countA || 0,
-				B: countB || 0
-			};
+		if (!votesError && voteCounts) {
+			results = { A: 0, B: 0 };
+
+			for (const row of voteCounts as { choice: string; count: number }[]) {
+				if (row.choice === 'A') results.A = row.count;
+				else if (row.choice === 'B') results.B = row.count;
+			}
 		} else {
 			results = { A: 0, B: 0 };
 		}
