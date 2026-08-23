@@ -94,7 +94,7 @@ describe('load', () => {
 		const cookies = { get: vi.fn() };
 		const url = new URL('http://localhost');
 
-		vi.mocked(supabase.from).mockReturnValue({
+		vi.mocked(mockSupabaseClient.from).mockReturnValue({
 			select: vi.fn().mockReturnValue({
 				eq: vi.fn().mockReturnValue({
 					single: vi.fn().mockResolvedValue({ data: null, error: null })
